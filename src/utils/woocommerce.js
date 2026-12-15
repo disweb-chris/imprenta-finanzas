@@ -21,8 +21,10 @@ const wcRequest = async (endpoint, { method = 'GET', body, base = 'wc/v3', cfg }
   }
   const headers = { Authorization: 'Basic ' + btoa(`${key}:${secret}`) }
   if (body !== undefined) headers['Content-Type'] = 'application/json'
+  // credentials 'omit': la app está en el mismo dominio que WordPress, y si el navegador manda la cookie
+  // de una sesión abierta en wp-admin, WordPress ignora las claves y responde 401.
   const r = await fetch(`${url}/wp-json/${base}${endpoint}`, {
-    method, headers, body: body !== undefined ? JSON.stringify(body) : undefined,
+    method, headers, credentials: 'omit', body: body !== undefined ? JSON.stringify(body) : undefined,
   })
   if (!r.ok) {
     let msg = ''

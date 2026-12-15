@@ -14,6 +14,9 @@ export const AuthProvider = ({ children }) => {
     const unsub = onAuthStateChanged(auth, async (u) => {
       setUser(u || null)
       if (!u) { setRole(null); return }
+      // Al ingresar desde el login el rol quedó en null: vuelve a «cargando» para que las vistas no se
+      // muestren (y pidan pedidos) antes de tener el rol y las claves de WooCommerce
+      setRole(undefined)
       let rol = 'admin'
       try {
         const snap = await getDoc(doc(db, 'roles', u.email.toLowerCase()))
