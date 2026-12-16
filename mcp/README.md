@@ -19,6 +19,8 @@ se ve igual en la app. En el campo `usuario` queda `MCP_USUARIO` (por defecto `c
 | `listar_cierres_caja` | — (el cierre se hace en la app: el arqueo necesita los cobros de WooCommerce) |
 | `listar_liquidaciones` | — (la liquidación se arma pedido por pedido en la app) |
 | `listar_categorias` | |
+| `listar_ventas` | — (pedidos de WooCommerce por día) |
+| `listar_cobranza` | — (el recordatorio por WhatsApp sale de la app) |
 
 `registrar_pago_compromiso` hace lo mismo que el botón "Pagar" de Compromisos: crea el egreso
 y avanza el compromiso (cuotas, sueldos con pagos parciales, recurrentes).

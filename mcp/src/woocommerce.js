@@ -48,3 +48,56 @@ export async function getResumenPedidosMes(mes) {
   });
   return { cantidad: pedidos.length, total, por_estado: porEstado, pedidos };
 }
+
+/**
+ * Todos los pedidos creados entre dos fechas (YYYY-MM-DD, ambas incluidas), sin tope de 100.
+ * Las fechas van sin zona horaria: WooCommerce las toma en la hora de la tienda.
+ */
+export async function traerPedidos(desde, hasta, statuses) {
+  const pedidos = [];
+  for (let page = 1; ; page++) {
+    let res;
+    try {
+      res = await axios.get(`${WC_URL}/orders`, {
+        auth: { username: WC_CK, password: WC_CS },
+        params: {
+          after: `${desde}T00:00:00`, before: `${hasta}T23:59:59`, status: statuses.join(','),
+          per_page: 100, page, orderby: 'date', order: 'desc',
+        },
+        timeout: 15000,
+      });
+    } catch (err) {
+      throw new Error(`No se pudo conectar con WooCommerce: ${err.message}`);
+    }
+    pedidos.push(...res.data);
+    if (res.data.length < 100) return pedidos;
+  }
+}
+
+// ── Cobrado y saldo de un pedido ───────────────────────────────────────────────
+// Mismas reglas que la app (src/utils/pedidos.js): si cambian allá, cambialas acá.
+
+// Producto que se usa solo para cobrar el saldo de otro pedido (flujo viejo)
+export function esPedidoCobroSaldo(order) {
+  const items = order.line_items || [];
+  return items.length > 0 && items.every(i => i.sku === 'CS' || i.name === 'Cobro Saldo');
+}
+
+const ESTADOS_SIN_COBRAR = ['pending', 'on-hold', 'failed', 'cancelled'];
+function pagadoOnline(order) {
+  if (ESTADOS_SIN_COBRAR.includes(order.status)) return false;
+  const pm = `${order.payment_method || ''} ${order.payment_method_title || ''}`.toLowerCase();
+  return /mercado[ _]?pago|getnet/.test(pm) && !!(order.date_paid || order.transaction_id);
+}
+
+// Con historial de pagos se suma lo cargado; sin historial, solo cuenta lo pagado online.
+// Igual que IO Finanzas, el total descuenta lo reembolsado.
+export function saldoPedido(order) {
+  const historial = Array.isArray(order.io_pagos_historial) ? order.io_pagos_historial : [];
+  const reembolsado = (order.refunds || []).reduce((s, r) => s + Math.abs(parseFloat(r.total) || 0), 0);
+  const total = (parseFloat(order.total) || 0) - reembolsado;
+  const cobrado = historial.length > 0
+    ? historial.reduce((s, p) => s + (parseFloat(p.monto) || 0), 0)
+    : pagadoOnline(order) ? total : 0;
+  return { total, cobrado, saldo: total - cobrado, sin_pagos: historial.length === 0 };
+}
