@@ -74,6 +74,18 @@ export async function traerPedidos(desde, hasta, statuses) {
   }
 }
 
+export async function traerPedido(id) {
+  try {
+    const res = await axios.get(`${WC_URL}/orders/${id}`, {
+      auth: { username: WC_CK, password: WC_CS }, timeout: 15000,
+    });
+    return res.data;
+  } catch (err) {
+    if (err.response?.status === 404) throw new Error(`No existe el pedido ${id}`);
+    throw new Error(`No se pudo conectar con WooCommerce: ${err.message}`);
+  }
+}
+
 // ── Cobrado y saldo de un pedido ───────────────────────────────────────────────
 // Mismas reglas que la app (src/utils/pedidos.js): si cambian allá, cambialas acá.
 
