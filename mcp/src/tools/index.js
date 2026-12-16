@@ -7,10 +7,13 @@ import { registerPresupuestos }   from './presupuestos.js';
 import { registerPvMontos }       from './pv_montos.js';
 import { registerResumenMensual } from './resumen_mensual.js';
 import { registerCategorias }     from './categorias.js';
+import { registerVentas, registerCobranza } from './pedidos.js';
 import { registerWebTools, usaWeb } from './web.js';
 
 export function registerAllTools(server) {
   // Con IO_FINANZAS_URL e IO_FINANZAS_CLAVE, todo habla con la web; sin ellas, con Firebase.
+  // Las ventas salen siempre de WooCommerce.
+  registerVentas(server);
   if (usaWeb()) {
     registerWebTools(server);
     return;
@@ -24,4 +27,5 @@ export function registerAllTools(server) {
   registerPvMontos(server);
   registerResumenMensual(server);
   registerCategorias(server);
+  registerCobranza(server);
 }
