@@ -20,6 +20,7 @@ se ve igual en la app. En el campo `usuario` queda `MCP_USUARIO` (por defecto `c
 | `listar_liquidaciones` | — (la liquidación se arma pedido por pedido en la app) |
 | `listar_categorias` | |
 | `listar_ventas` | — (pedidos de WooCommerce por día) |
+| `listar_trabajos` | — (pedidos en proceso, con fase y fecha de entrega) |
 | `listar_cobranza`, `preparar_recordatorio_cobro` | `registrar_recordatorio_cobro` (solo anota: el WhatsApp lo envía la persona) |
 
 `registrar_pago_compromiso` hace lo mismo que el botón "Pagar" de Compromisos: crea el egreso

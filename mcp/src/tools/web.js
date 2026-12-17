@@ -269,6 +269,23 @@ export function registerWebTools(server) {
     () => api('GET', 'cobranza')
   );
 
+  // Hace falta IO Finanzas 1.9.0 o más nuevo
+  const idPedido = z.number().int().positive().describe('Id del pedido (lo devuelve listar_cobranza).');
+  herramienta(
+    'preparar_recordatorio_cobro',
+    'Arma el recordatorio de saldo de un pedido: el texto y el enlace de WhatsApp con el teléfono del cliente. ' +
+    'No envía nada: lo envía la persona desde WhatsApp.',
+    { id: idPedido }, LECTURA,
+    ({ id }) => api('GET', `cobranza/${id}/recordatorio`)
+  );
+  herramienta(
+    'registrar_recordatorio_cobro',
+    'Anota que hoy se le recordó el saldo de un pedido al cliente (se ve en la pantalla Cobranza y en las notas del pedido). ' +
+    'Usala solo después de que la persona abrió o envió el mensaje.',
+    { id: idPedido }, ESCRITURA,
+    ({ id }) => api('POST', `cobranza/${id}/recordatorio`)
+  );
+
   // ── Cierres y liquidaciones (solo lectura) ─────────────────────────────────
   herramienta(
     'listar_cierres_caja',

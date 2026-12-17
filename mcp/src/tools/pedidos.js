@@ -65,6 +65,56 @@ export async function getVentas(desde, hasta) {
   };
 }
 
+// Trabajos en curso: la fase y la fecha de entrega las guarda el plugin IO Panel Taller en el pedido.
+// Los nombres son los de fábrica; si se cambian en los ajustes del plugin, cambialos acá.
+const FASES = {
+  diseno: 'Diseño', revision: 'Revisión', produccion: 'Producción',
+  terminacion: 'Terminación', taller: 'Taller', entregado: 'Entregado',
+};
+const MESES_TRABAJOS = 12;
+
+export async function getTrabajos(hoy) {
+  const [anio, mes] = hoy.split('-').map(Number);
+  const desde = new Date(Date.UTC(anio, mes - 1 - MESES_TRABAJOS, 1)).toISOString().slice(0, 10);
+  const pedidos = await traerPedidos(desde, hoy, ['processing']);
+
+  const trabajos = pedidos.filter(o => !esPedidoCobroSaldo(o)).map(o => {
+    const meta = (clave) => String((o.meta_data || []).find(m => m.key === clave)?.value ?? '');
+    const f = fila(o);
+    const entrega = /^\d{4}-\d{2}-\d{2}$/.test(meta('_wn_delivery_date')) ? meta('_wn_delivery_date') : null;
+    const fase = FASES[meta('_wn_fase')] || null;
+    return {
+      id: f.id, numero: f.numero, fecha: f.fecha, cliente: f.cliente,
+      items: (o.line_items || []).map(i => (i.quantity > 1 ? `${i.name} × ${i.quantity}` : i.name)),
+      fase,
+      entrega,
+      // Negativo: los días que pasaron desde la fecha prometida
+      dias_para_entrega: entrega ? diasEntre(hoy, entrega) : null,
+      dias_desde_pedido: diasEntre(f.fecha, hoy),
+      urgente: meta('_io_urgente') === '1',
+      total: f.total, saldo: f.saldo,
+    };
+  });
+
+  // El taller ya lo entregó pero el pedido quedó abierto: no es trabajo pendiente
+  const entregados = trabajos.filter(t => t.fase === FASES.entregado);
+  const pendientes = trabajos.filter(t => t.fase !== FASES.entregado)
+    .sort((a, b) => (a.entrega || '9999').localeCompare(b.entrega || '9999') || a.fecha.localeCompare(b.fecha));
+  const contar = (fn) => pendientes.filter(fn).length;
+  return {
+    hoy,
+    criterio: 'Pedidos en proceso, por fecha de entrega prometida; los que no tienen fecha van al final.',
+    cantidad: pendientes.length,
+    atrasados: contar(t => t.entrega && t.dias_para_entrega < 0),
+    para_hoy: contar(t => t.dias_para_entrega === 0),
+    sin_fecha: contar(t => !t.entrega),
+    con_saldo: contar(t => t.saldo > 1),
+    trabajos: pendientes.slice(0, MAX_PEDIDOS),
+    hay_mas: pendientes.length > MAX_PEDIDOS,
+    entregados_sin_cerrar: entregados.slice(0, MAX_PEDIDOS),
+  };
+}
+
 export async function getCobranza(hoy, recordatorios = {}) {
   const [anio, mes] = hoy.split('-').map(Number);
   const desde = new Date(Date.UTC(anio, mes - 1 - MESES_ATRAS, 1)).toISOString().slice(0, 10);
@@ -192,6 +242,18 @@ export function registerVentas(server) {
       const fin = hasta || hoyStr();
       return respuesta(await getVentas(desde || fin, fin));
     })
+  );
+}
+
+export function registerTrabajos(server) {
+  server.tool(
+    'listar_trabajos',
+    'Los trabajos en curso de la imprenta (pedidos en proceso), ordenados por fecha de entrega: cliente, ' +
+    'productos, fase del taller, días que faltan o de atraso y saldo por cobrar. Aparte, los que el taller ' +
+    'ya entregó y siguen abiertos en la tienda.',
+    {},
+    LECTURA,
+    conErrores(async () => respuesta(await getTrabajos(hoyStr())))
   );
 }
 
