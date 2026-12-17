@@ -21,6 +21,7 @@ se ve igual en la app. En el campo `usuario` queda `MCP_USUARIO` (por defecto `c
 | `listar_categorias` | |
 | `listar_ventas` | — (pedidos de WooCommerce por día) |
 | `listar_trabajos` | — (pedidos en proceso, con fase y fecha de entrega) |
+| `listar_retiros` | `anotar_retiro` (trabajos en proveedores; necesita IO Proveedores 1.5.0 y, para anotar, que la clave de WooCommerce sea de lectura y escritura) |
 | `listar_cobranza`, `preparar_recordatorio_cobro` | `registrar_recordatorio_cobro` (solo anota: el WhatsApp lo envía la persona) |
 
 `registrar_pago_compromiso` hace lo mismo que el botón "Pagar" de Compromisos: crea el egreso
@@ -30,7 +31,7 @@ y avanza el compromiso (cuotas, sueldos con pagos parciales, recurrentes).
 
 Con estas dos variables en el servicio, todas las herramientas hablan con IO Finanzas
 (WordPress) en vez de Firebase. Sin ellas, sigue todo como antes. Las herramientas se llaman
-igual; se suma `listar_cuentas` y, por ahora, faltan las dos de recordatorios de cobro.
+igual y se suma `listar_cuentas`.
 
 | Variable | Qué es |
 |---|---|

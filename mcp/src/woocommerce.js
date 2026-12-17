@@ -86,6 +86,30 @@ export async function traerPedido(id) {
   }
 }
 
+// ── Encargos a proveedores (plugin IO Proveedores) ─────────────────────────────
+// Usa la misma clave de WooCommerce: para anotar tiene que ser de lectura y escritura.
+const RETIROS = `${WC_URL.replace(/\/wc\/v3\/?$/, '')}/wc-io-proveedores/v1/retiros`;
+
+async function retiros(metodo, ruta, data) {
+  try {
+    const res = await axios({
+      method: metodo, url: RETIROS + ruta, data, auth: { username: WC_CK, password: WC_CS }, timeout: 15000,
+    });
+    return res.data;
+  } catch (err) {
+    const { status, data: d } = err.response || {};
+    if (d?.code === 'rest_no_route') throw new Error('Falta instalar IO Proveedores 1.5.0 en la web');
+    if (metodo === 'post' && status === 401) {
+      throw new Error('La clave de WooCommerce «MCP Finanzas (Cloud Run)» es de solo lectura: pasala a Lectura/Escritura');
+    }
+    if (status >= 400 && status < 500 && d?.message) throw new Error(d.message);
+    throw new Error(`No se pudo conectar con WooCommerce: ${err.message}`);
+  }
+}
+
+export const traerRetiros = () => retiros('get', '');
+export const anotarRetiro = (pedido, enc, datos) => retiros('post', `/${pedido}/${enc}`, datos);
+
 // ── Cobrado y saldo de un pedido ───────────────────────────────────────────────
 // Mismas reglas que la app (src/utils/pedidos.js): si cambian allá, cambialas acá.
 
