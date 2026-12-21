@@ -6,23 +6,14 @@ const WC_CS  = process.env.WC_CONSUMER_SECRET;
 
 /**
  * Trae los pedidos de WooCommerce de un mes dado ("YYYY-MM")
- * Por defecto trae completed + processing (ambos son ventas reales)
+ * Por defecto trae completed + processing (ambos son ventas reales), sin los «Cobro Saldo»
  */
 export async function getPedidosMes(mes, statuses = ['completed', 'processing']) {
+  // Hora de la tienda y todas las páginas: si no, se pierden los del último día a la noche
   const [year, month] = mes.split('-').map(Number);
-  // after/before en ISO 8601 — WC filtra por fecha de creación
-  const after  = new Date(year, month - 1, 1).toISOString();
-  const before = new Date(year, month, 0, 23, 59, 59).toISOString();
-
-  const results = [];
-  for (const status of statuses) {
-    const res = await axios.get(`${WC_URL}/orders`, {
-      auth: { username: WC_CK, password: WC_CS },
-      params: { after, before, status, per_page: 100 },
-      timeout: 15000,
-    });
-    results.push(...res.data);
-  }
+  const ultimo = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  const results = (await traerPedidos(`${mes}-01`, `${mes}-${ultimo}`, statuses))
+    .filter(o => !esPedidoCobroSaldo(o));
 
   return results.map(o => ({
     id: o.id,

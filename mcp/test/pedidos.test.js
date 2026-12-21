@@ -66,6 +66,20 @@ test('ventas: rechaza fechas al revés, inexistentes o períodos largos', async 
   await assert.rejects(getVentas('2026-01-01', '2026-12-16'), /92 días/);
 });
 
+test('resumen del mes: cuenta el último día a la noche, pasa de 100 y no suma los cobros de saldo', async () => {
+  const { getResumenPedidosMes } = await import('../src/woocommerce.js');
+  pedidos = [
+    ...Array.from({ length: 120 }, (_, i) => pedido(i + 1, '2026-11-10')),
+    pedido(200, '2026-11-30', { date_created: '2026-11-30T23:30:00' }),
+    pedido(201, '2026-10-31', { date_created: '2026-10-31T23:30:00' }),
+    pedido(202, '2026-12-01', { date_created: '2026-12-01T00:30:00' }),
+    pedido(203, '2026-11-12', { line_items: [{ name: 'Cobro Saldo' }] }),
+  ];
+  const r = await getResumenPedidosMes('2026-11');
+  assert.equal(r.cantidad, 121);
+  assert.equal(r.total, 121000);
+});
+
 test('cobranza: señas y pendientes con saldo, del más viejo al más nuevo y sin teléfonos', async () => {
   pedidos = [
     pedido(1, '2026-12-10', { io_pagos_historial: [{ monto: '400' }] }),
