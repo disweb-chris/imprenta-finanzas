@@ -50,6 +50,7 @@ export function getIngresoReal(order) {
 export function medioCobro(metodo) {
   const m = String(metodo || '').toLowerCase()
   if (m === 'efectivo') return 'efectivo'
+  if (m === 'canje') return 'canje' // el pedido se pagó con trabajo o mercadería: no entró plata
   if (m.includes('avealma')) return 'avealma'
   if (m.includes('getnet')) return 'getnet' // queda en la cuenta de GetNet hasta que se liquida al banco
   return 'banco' // transferencia y Mercado Pago se acreditan en el banco

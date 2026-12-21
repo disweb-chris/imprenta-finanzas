@@ -35,6 +35,7 @@ function getCobrosDelPeriodo(order, desde) {
   // a mano después y no son plata nueva. Sin historial ni pago online, no hay cobros todavía.
   hist
     .filter(p => !(online && esMetodoOnline(p.metodo)))
+    .filter(p => medioCobro(p.metodo) !== 'canje')
     .filter(p => { const f = parseFechaHistorial(p.fecha); return f && f > desde })
     .forEach(p => cobros.push({ monto: parseFloat(p.monto||0), medio: medioCobro(p.metodo), fecha: p.fecha, dia: _ls(parseFechaHistorial(p.fecha)), numero: order.number }))
   return cobros
